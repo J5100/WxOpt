@@ -1,4 +1,4 @@
-// 微信优化 v1.1.3  ——  一个插件，四个开关
+// 微信优化 v1.2.0  ——  一个插件，四个开关
 //   独立卡包 : 在「我」页「服务」下面显示原生卡包入口（走微信自己的卡包路由）
 //   小薇     : 屏蔽小薇（拦入口 + 拦 push + 自动关闭 + 藏入口视图）
 //   作品     : 屏蔽「我」页「作品」行（_dr_viewId = wx_profile_finder_entrance）
@@ -9,6 +9,7 @@
 // 不再误钩公共父类；收紧刷新时机，降低启动/切页卡住的概率。
 // v1.1.2：屏蔽微信主界面左上角的小薇眼睛图标（MainFrameLeftBarView）。
 // v1.1.3：设置页说明下方新增署名与仓库链接。
+// v1.2.0：设置页底部显示版本号；说明/版本/署名左对齐并加分隔线，署名保持链接蓝色。
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
@@ -17,12 +18,13 @@
 #pragma mark - 配置
 
 static NSString *const kSuite = @"com.pujie.wxopt";
-static NSString *const kPluginVersion = @"1.1.3";
+static NSString *const kPluginVersion = @"1.2.0";
 static NSString *const kRepoURL = @"https://github.com/J5100/WxOpt";
 static NSString *const kCard = @"opt_card";      // 显示独立卡包入口
 static NSString *const kXiaoWei = @"opt_xiaowei"; // 屏蔽小薇
 static NSString *const kWorks = @"opt_works";     // 屏蔽作品
 static NSString *const kShop = @"opt_shop";       // 屏蔽小店与卡包
+static NSString *const kOptionsHelp = @"独立卡包：开 = 显示入口\n屏蔽小薇：开 = 隐藏入口\n屏蔽作品：开 = 隐藏这一行\n屏蔽小店：开 = 隐藏这一行\n改动后重进「我」页生效";
 
 static NSUserDefaults *UDS(void) {
     static NSUserDefaults *ud = nil;
@@ -231,24 +233,77 @@ static void OpenCard(id self, SEL _cmd, id sender) {
     [super viewDidLoad];
     self.title = @"微信优化";
     self.tableView.backgroundColor = [UIColor systemBackgroundColor];
-    self.tableView.separatorInset = UIEdgeInsetsMake(0, 16, 0, 0);
+    self.tableView.separatorInset = UIEdgeInsetsMake(0, 16, 0, 16);
     self.tableView.sectionHeaderHeight = CGFLOAT_MIN;
     self.tableView.tableHeaderView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 1, CGFLOAT_MIN)];
-    UIButton *repoLink = [UIButton buttonWithType:UIButtonTypeSystem];
-    repoLink.frame = CGRectMake(0, 0, self.tableView.bounds.size.width, 46);
-    repoLink.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    repoLink.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
-    repoLink.contentEdgeInsets = UIEdgeInsetsMake(0, 20, 0, 20);
-    repoLink.titleLabel.font = [UIFont systemFontOfSize:15.0 weight:UIFontWeightMedium];
-    [repoLink setTitle:@"J5100 · 微信优化仓库" forState:UIControlStateNormal];
-    [repoLink addTarget:self action:@selector(openRepo) forControlEvents:UIControlEventTouchUpInside];
-    self.tableView.tableFooterView = repoLink;
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)t { return 1; }
 - (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return 4; }
 - (CGFloat)tableView:(UITableView *)t heightForHeaderInSection:(NSInteger)s { return CGFLOAT_MIN; }
-- (NSString *)tableView:(UITableView *)t titleForFooterInSection:(NSInteger)s {
-    return @"独立卡包：开 = 显示入口\n屏蔽小薇：开 = 隐藏入口\n屏蔽作品：开 = 隐藏这一行\n屏蔽小店：开 = 隐藏这一行\n改动后重进「我」页生效";
+- (CGFloat)tableView:(UITableView *)t heightForFooterInSection:(NSInteger)s {
+    CGFloat textWidth = MAX(0.0, t.bounds.size.width - 40.0);
+    CGRect textRect = [kOptionsHelp boundingRectWithSize:CGSizeMake(textWidth, CGFLOAT_MAX)
+                                                 options:NSStringDrawingUsesLineFragmentOrigin
+                                              attributes:@{NSFontAttributeName: [UIFont systemFontOfSize:13.0]}
+                                                 context:nil];
+    CGFloat hairline = 1.0 / MAX(1.0, t.traitCollection.displayScale);
+    return 8.0 + ceil(textRect.size.height) + 8.0 + hairline + 44.0 + hairline + 44.0 + 8.0;
+}
+- (UIView *)tableView:(UITableView *)t viewForFooterInSection:(NSInteger)s {
+    UIView *footer = [UIView new];
+    footer.backgroundColor = [UIColor clearColor];
+    UILabel *note = [UILabel new];
+    note.translatesAutoresizingMaskIntoConstraints = NO;
+    note.numberOfLines = 0;
+    note.font = [UIFont systemFontOfSize:13.0];
+    note.textColor = [UIColor secondaryLabelColor];
+    note.text = kOptionsHelp;
+    [footer addSubview:note];
+    UILabel *versionLabel = [UILabel new];
+    versionLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    versionLabel.font = [UIFont systemFontOfSize:17.0];
+    versionLabel.textColor = [UIColor labelColor];
+    versionLabel.text = [NSString stringWithFormat:@"版本 v%@", kPluginVersion];
+    [footer addSubview:versionLabel];
+    UIButton *repoLink = [UIButton buttonWithType:UIButtonTypeSystem];
+    repoLink.translatesAutoresizingMaskIntoConstraints = NO;
+    repoLink.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+    repoLink.titleLabel.font = [UIFont systemFontOfSize:17.0];
+    [repoLink setTitleColor:[UIColor systemBlueColor] forState:UIControlStateNormal];
+    [repoLink setTitle:@"J5100 · 微信优化仓库" forState:UIControlStateNormal];
+    [repoLink addTarget:self action:@selector(openRepo) forControlEvents:UIControlEventTouchUpInside];
+    [footer addSubview:repoLink];
+    UIView *line1 = [UIView new];
+    line1.translatesAutoresizingMaskIntoConstraints = NO;
+    line1.backgroundColor = t.separatorColor;
+    UIView *line2 = [UIView new];
+    line2.translatesAutoresizingMaskIntoConstraints = NO;
+    line2.backgroundColor = t.separatorColor;
+    [footer addSubview:line1];
+    [footer addSubview:line2];
+    CGFloat hairline = 1.0 / MAX(1.0, t.traitCollection.displayScale);
+    [NSLayoutConstraint activateConstraints:@[
+        [note.leadingAnchor constraintEqualToAnchor:footer.leadingAnchor constant:20],
+        [note.trailingAnchor constraintEqualToAnchor:footer.trailingAnchor constant:-20],
+        [note.topAnchor constraintEqualToAnchor:footer.topAnchor constant:8],
+        [line1.leadingAnchor constraintEqualToAnchor:footer.leadingAnchor],
+        [line1.trailingAnchor constraintEqualToAnchor:footer.trailingAnchor],
+        [line1.topAnchor constraintEqualToAnchor:note.bottomAnchor constant:8],
+        [line1.heightAnchor constraintEqualToConstant:hairline],
+        [versionLabel.leadingAnchor constraintEqualToAnchor:footer.leadingAnchor constant:20],
+        [versionLabel.trailingAnchor constraintLessThanOrEqualToAnchor:footer.trailingAnchor constant:-20],
+        [versionLabel.topAnchor constraintEqualToAnchor:line1.bottomAnchor],
+        [versionLabel.heightAnchor constraintEqualToConstant:44],
+        [line2.leadingAnchor constraintEqualToAnchor:footer.leadingAnchor],
+        [line2.trailingAnchor constraintEqualToAnchor:footer.trailingAnchor],
+        [line2.topAnchor constraintEqualToAnchor:versionLabel.bottomAnchor],
+        [line2.heightAnchor constraintEqualToConstant:hairline],
+        [repoLink.leadingAnchor constraintEqualToAnchor:footer.leadingAnchor constant:20],
+        [repoLink.trailingAnchor constraintEqualToAnchor:footer.trailingAnchor constant:-20],
+        [repoLink.topAnchor constraintEqualToAnchor:line2.bottomAnchor],
+        [repoLink.heightAnchor constraintEqualToConstant:44],
+    ]];
+    return footer;
 }
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)ip {
     static NSString *cid = @"optcell";
