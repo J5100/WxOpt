@@ -1,4 +1,4 @@
-// 微信优化 v1.1.2  ——  一个插件，四个开关
+// 微信优化 v1.1.3  ——  一个插件，四个开关
 //   独立卡包 : 在「我」页「服务」下面显示原生卡包入口（走微信自己的卡包路由）
 //   小薇     : 屏蔽小薇（拦入口 + 拦 push + 自动关闭 + 藏入口视图）
 //   作品     : 屏蔽「我」页「作品」行（_dr_viewId = wx_profile_finder_entrance）
@@ -8,6 +8,7 @@
 // v1.1.1：从加号面板的数据源移除「问小微」；彻底移除只作用于微信自身类的方法钩子，
 // 不再误钩公共父类；收紧刷新时机，降低启动/切页卡住的概率。
 // v1.1.2：屏蔽微信主界面左上角的小薇眼睛图标（MainFrameLeftBarView）。
+// v1.1.3：设置页说明下方新增署名与仓库链接。
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
@@ -16,7 +17,8 @@
 #pragma mark - 配置
 
 static NSString *const kSuite = @"com.pujie.wxopt";
-static NSString *const kPluginVersion = @"1.1.2";
+static NSString *const kPluginVersion = @"1.1.3";
+static NSString *const kRepoURL = @"https://github.com/J5100/WxOpt";
 static NSString *const kCard = @"opt_card";      // 显示独立卡包入口
 static NSString *const kXiaoWei = @"opt_xiaowei"; // 屏蔽小薇
 static NSString *const kWorks = @"opt_works";     // 屏蔽作品
@@ -232,6 +234,15 @@ static void OpenCard(id self, SEL _cmd, id sender) {
     self.tableView.separatorInset = UIEdgeInsetsMake(0, 16, 0, 0);
     self.tableView.sectionHeaderHeight = CGFLOAT_MIN;
     self.tableView.tableHeaderView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 1, CGFLOAT_MIN)];
+    UIButton *repoLink = [UIButton buttonWithType:UIButtonTypeSystem];
+    repoLink.frame = CGRectMake(0, 0, self.tableView.bounds.size.width, 46);
+    repoLink.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    repoLink.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+    repoLink.contentEdgeInsets = UIEdgeInsetsMake(0, 20, 0, 20);
+    repoLink.titleLabel.font = [UIFont systemFontOfSize:15.0 weight:UIFontWeightMedium];
+    [repoLink setTitle:@"J5100 · 微信优化仓库" forState:UIControlStateNormal];
+    [repoLink addTarget:self action:@selector(openRepo) forControlEvents:UIControlEventTouchUpInside];
+    self.tableView.tableFooterView = repoLink;
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)t { return 1; }
 - (NSInteger)tableView:(UITableView *)t numberOfRowsInSection:(NSInteger)s { return 4; }
@@ -267,6 +278,11 @@ static void OpenCard(id self, SEL _cmd, id sender) {
         OptSet(keys[i], sw.on);
         OLog(@"开关 %@ -> %d", keys[i], sw.on);
     }
+}
+- (void)openRepo {
+    NSURL *url = [NSURL URLWithString:kRepoURL];
+    if (!url) return;
+    [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
 }
 @end
 
